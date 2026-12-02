@@ -2,7 +2,7 @@
 """YuE2 Studio web UI for Kaggle T4 x2.
 
 Run inside the Kaggle notebook after the YuE2 install cell:
-    !YUE2_STUDIO_PASSWORD=xxxx python /kaggle/working/yue2_studio.py
+    !YUE2_STUDIO_PASSWORD=<your-password> python /kaggle/working/yue2_studio.py
 Prints a Cloudflare quick-tunnel URL. Login: leye / $YUE2_STUDIO_PASSWORD
 """
 import json
@@ -40,8 +40,17 @@ def start_tunnel():
         print("Downloading cloudflared...", flush=True)
         urllib.request.urlretrieve(url, exe)
         exe.chmod(0o755)
+    token = os.environ.get("YUE2_TUNNEL_TOKEN", "").strip()
+    if token:
+        cmd = [str(exe), "tunnel", "run", "--token", token]
+        print("\n" + "=" * 60, flush=True)
+        print("YUE2 STUDIO URL: https://yue2.zjzdwyy.de5.net", flush=True)
+        print("Login user: leye", flush=True)
+        print("=" * 60 + "\n", flush=True)
+    else:
+        cmd = [str(exe), "tunnel", "--url", f"http://127.0.0.1:{PORT}"]
     proc = subprocess.Popen(
-        [str(exe), "tunnel", "--url", f"http://127.0.0.1:{PORT}"],
+        cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -100,16 +109,17 @@ def generate(style, lyrics, abc, cot, seed, cfg):
         "--cot", cot,
         "--device", "cuda",
         "--low-vram",
-        "--budget", "12",
         "--seed", str(int(seed)),
         "--cfg-scale", str(float(cfg)),
     ]
 
     started = time.time()
     try:
+        env = dict(os.environ)
+        env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
         proc = subprocess.run(
             cmd, capture_output=True, text=True, timeout=3600,
-            cwd=str(run_dir),
+            cwd=str(run_dir), env=env,
         )
     except subprocess.TimeoutExpired:
         return None, "生成超时（60 分钟），已停止。"
