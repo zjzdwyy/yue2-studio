@@ -40,17 +40,8 @@ def start_tunnel():
         print("Downloading cloudflared...", flush=True)
         urllib.request.urlretrieve(url, exe)
         exe.chmod(0o755)
-    token = os.environ.get("YUE2_TUNNEL_TOKEN", "").strip()
-    if token:
-        cmd = [str(exe), "tunnel", "run", "--token", token]
-        print("\n" + "=" * 60, flush=True)
-        print("YUE2 STUDIO URL: https://yue2.zjzdwyy.de5.net", flush=True)
-        print("Login user: leye", flush=True)
-        print("=" * 60 + "\n", flush=True)
-    else:
-        cmd = [str(exe), "tunnel", "--url", f"http://127.0.0.1:{PORT}"]
     proc = subprocess.Popen(
-        cmd,
+        [str(exe), "tunnel", "--url", f"http://127.0.0.1:{PORT}"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
